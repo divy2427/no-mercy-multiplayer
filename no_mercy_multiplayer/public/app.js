@@ -24,7 +24,7 @@ function resetRoom(message = '') {
   $('create').disabled = $('join').disabled = false;
   const previous = ws; ws = null; previous?.close();
   myId = roomCode = state = pendingCard = pendingAction = null; soloMode = false;
-  document.body.classList.remove('in-game','hand-finished','virtual-landscape','game-menu-open'); RoomTools.reset();
+  CardMotion.reset();document.body.classList.remove('in-game','hand-finished','virtual-landscape','game-menu-open'); RoomTools.reset();
   $('targetPicker').close();
   $('colorPicker').close(); $('game').classList.add('hidden'); $('lobby').classList.remove('hidden'); error(message);
 }
@@ -53,7 +53,7 @@ function connect() {
       opened = true; clearTimeout(timeout);
       if (socket !== ws) { socket.close(); resolve(); return; }
       lastSeen = Date.now();
-      if (session) socket.send(JSON.stringify({type:'resume', ...session}));
+      if (session) { CardMotion.reset(); socket.send(JSON.stringify({type:'resume', ...session})); }
       else connectionReady = true;
       resolve();
     };
@@ -167,6 +167,7 @@ function decorateCard(element, card) {
 }
 function render() {
  if (!state) return;
+ const motion=CardMotion.capture(state,soloMode);
  RoomTools.setState(state); document.body.classList.toggle('hand-finished',state.status==='finished');
  const layout=TableLayout.viewport(window.innerWidth,window.innerHeight),compact=layout.compact;
  document.body.classList.toggle('virtual-landscape',layout.virtual);
@@ -177,13 +178,14 @@ function render() {
  const myIndex=state.players.findIndex(p=>p.id===myId),ordered=[...state.players.slice(myIndex),...state.players.slice(0,myIndex)];
  $('players').replaceChildren();
  ordered.forEach((p,index)=>{
-  const original=state.players.findIndex(q=>q.id===p.id),seat=document.createElement('div');seat.className='player'+(p.id===myId?' self':'')+(p.id===state.currentPlayerId?' current':'')+(!p.connected?' offline':'')+(p.eliminated?' eliminated':'');
+  const original=state.players.findIndex(q=>q.id===p.id),seat=document.createElement('div');seat.dataset.playerId=p.id;seat.className='player'+(p.id===myId?' self':'')+(p.id===state.currentPlayerId?' current':'')+(!p.connected?' offline':'')+(p.eliminated?' eliminated':'');
   const point=TableLayout.seat(ordered.length,index);seat.style.left=point[0]+'%';seat.style.top=point[1]+'%';seat.classList.toggle('seat-right',point[0]>70);seat.classList.toggle('seat-top',point[1]<25);
   const avatar=document.createElement('span');avatar.className='avatar '+palettes[original%3];avatar.textContent=faces[original%faces.length];avatar.setAttribute('aria-hidden','true');
   const name=document.createElement('span');name.className='player-name';name.textContent=p.name+(p.id===myId?' · You':'')+(p.id===state.hostId?' ♛':'');
   const count=document.createElement('span');count.className='player-count';count.textContent=p.eliminated?'OUT · Mercy':!p.connected?'Disconnected':state.status==='lobby'?'Ready to play':p.count+(p.count===1?' card':' cards')+(p.unoDeclared&&p.count===1?' · UNO!':'')+(state.scoreMode?' · '+p.score+' pts':'');
   seat.append(avatar,name,count);if(p.id!==myId&&state.status!=='lobby'&&!p.eliminated){const backs=document.createElement('div');backs.className='opponent-hand';backs.setAttribute('aria-hidden','true');for(let n=0;n<Math.min(p.count,5);n++){const back=document.createElement('span');back.textContent='NM';back.style.setProperty('--mini-angle',((n-(Math.min(p.count,5)-1)/2)*7)+'deg');backs.append(back);}seat.append(backs);}$('players').append(seat);
  });
+ $('selfBadge').dataset.playerId=myId;
  $('selfName').textContent=me?.name||'You';$('selfCount').textContent=me?.eliminated?'Out · Mercy':(me?.count||0)+' cards'+(me?.unoDeclared&&me?.count===1?' · UNO!':'');$('selfBadge').classList.toggle('my-turn',ownTurn);
  const canStart=state.hostId===myId&&(state.status==='lobby'||state.status==='finished');
  $('start').classList.toggle('hidden',!canStart||state.status==='finished');
@@ -217,7 +219,8 @@ function render() {
  $('hand').replaceChildren();$('hand').classList.remove('many');
  const colorOrder=['red','yellow','green','blue','wild'];
  const arrangedHand=[...state.hand].sort((a,b)=>colorOrder.indexOf(a.color)-colorOrder.indexOf(b.color)||String(a.value).localeCompare(String(b.value),undefined,{numeric:true}));
- arrangedHand.forEach((card,index)=>{const b=document.createElement('button');decorateCard(b,card);const playable=ownTurn&&state.playableCardIds.includes(card.id);b.disabled=!playable;b.classList.toggle('playable',playable);if(playable){const badge=document.createElement('span');badge.className='play-badge';badge.textContent='✓';badge.setAttribute('aria-hidden','true');b.append(badge);}b.classList.toggle('special-card',label(card).length>2);b.setAttribute('aria-label','Play '+card.color+' '+card.value);b.title=card.color+' '+card.value;b.setAttribute('aria-describedby','handHelp');const pos=TableLayout.cardPosition(fit,state.hand.length,index);b.style.left=pos.left+'px';b.style.bottom=pos.bottom+'px';b.style.setProperty('--tilt',pos.angle+'deg');b.style.zIndex=String(index+1);b.onclick=()=>requestPlay(card);$('hand').append(b);});
+ arrangedHand.forEach((card,index)=>{const b=document.createElement('button');b.dataset.cardId=card.id;decorateCard(b,card);const playable=ownTurn&&state.playableCardIds.includes(card.id);b.disabled=!playable;b.classList.toggle('playable',playable);if(playable){const badge=document.createElement('span');badge.className='play-badge';badge.textContent='✓';badge.setAttribute('aria-hidden','true');b.append(badge);}b.classList.toggle('special-card',label(card).length>2);b.setAttribute('aria-label','Play '+card.color+' '+card.value);b.title=card.color+' '+card.value;b.setAttribute('aria-describedby','handHelp');const pos=TableLayout.cardPosition(fit,state.hand.length,index);b.style.left=pos.left+'px';b.style.bottom=pos.bottom+'px';b.style.setProperty('--tilt',pos.angle+'deg');b.style.zIndex=String(index+1);b.onclick=()=>requestPlay(card);$('hand').append(b);});
+ CardMotion.play(motion,state,myId,decorateCard);
  if(ownTurn&&state.choice?.type==='roulette'&&!$('colorPicker').open){pendingAction=null;$('colorPicker').querySelector('h2').textContent='Roulette: choose a color.';$('cancelColor').classList.add('hidden');$('colorPicker').showModal();}
 }
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));

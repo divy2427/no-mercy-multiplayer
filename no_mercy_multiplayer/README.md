@@ -1,11 +1,11 @@
-# NO MERCY v1.4.0
+# NO MERCY v1.5.0
 
 Dark card-table game with mobile landscape play, custom rooms, local computer opponents and completed-hand records.
 
 ## Upload this release
 
-1. Extract the ZIP. It contains one folder, `no_mercy_multiplayer`.
-2. Open the ROOT of your GitHub repository. Choose **Add file > Upload files** and drag in that entire folder.
+1. Extract the ZIP. It contains a root `README.md` and the `no_mercy_multiplayer` folder.
+2. Open the ROOT of your GitHub repository. Choose **Add file > Upload files** and upload BOTH the root README.md and that entire folder.
 3. Commit the upload, then use **Render > Manual Deploy > Deploy latest commit**.
 4. Once Live, close old game tabs, reopen the site and create a NEW room.
 
@@ -14,6 +14,14 @@ Keep the path `no_mercy_multiplayer/public/index.html`; do not create a second n
 Upload the whole folder, including **server.js**, **public/engine.js**, **public/room-tools.js**, the NEW **public/table.css** and **public/table-layout.js**, and the existing **public/fonts/** folder. Updating only the stylesheet will not enable custom online rules or history. Matching files are replaced and new files are added; no manual deletion is required.
 
 The archive contains one README.md and a separate RULES.md. Do not restore an old README.txt.
+
+## Realistic card motion (v1.5)
+
+Cards lift from the deck, turn face up into your hand, and settle into the sorted fan. Playing a card moves it from its actual hand position onto the discard pile. Opponents draw face-down cards; only their publicly played card is shown face up. The opening deal is staggered around the table. Retained cards slide into their new positions, and Discard All gathers matching cards into the pile.
+
+Open the in-game menu and choose **Card animations: On/Off** to save your preference on this browser. System reduced-motion preferences disable flights. Resizing, leaving, reconnecting or hiding the tab cancels in-flight visuals cleanly. Animations never authorize or delay a server move. Long penalties use a short burst of up to 12 flying cards, while the actual hand and count remain exact; remaining arrivals fade in. A 0-pass or 7-swap refreshes the received hand rather than pretending it came from the deck.
+
+Upload the new **public/card-motion.js** and **public/card-motion.css** along with the updated app.js, index.html and sw.js. The full archive includes all required files and the existing v1.4 server/rules fixes. Close old game tabs after deployment.
 
 ## Mobile landscape
 

@@ -1,0 +1,12 @@
+/* Flights live inside the same rotated stage as the table, including portrait fallback. */
+.card-motion-layer{position:absolute;inset:0;pointer-events:none;z-index:13;overflow:visible;perspective:900px;contain:layout style}
+body.in-game .motion-card{position:absolute;display:grid;place-items:center;margin:0;min-width:0;min-height:0;pointer-events:none!important;border:3px solid #fffbea;border-radius:9px;font-size:calc(var(--motion-h)*.48);line-height:1;transform-origin:center;will-change:transform,opacity;backface-visibility:hidden;transition:none;filter:none;opacity:1}
+body.in-game .motion-card.special-card{font-size:calc(var(--motion-h)*.23)}
+body.in-game .motion-card.back{font-size:calc(var(--motion-h)*.26);background:#102c2d}
+body.in-game .motion-card:after,body.in-game .motion-card .card-corner{font-size:calc(var(--motion-h)*.13)}
+body.in-game .motion-card .card-description{font-size:calc(var(--motion-h)*.058);bottom:17%;left:2px;right:2px;padding:2px 0}
+body.in-game .motion-arriving{visibility:hidden!important}
+@media(prefers-reduced-motion:reduce){.card-motion-layer{display:none}body.in-game .motion-arriving{visibility:visible!important}}
+
+body.in-game .motion-back{position:absolute;inset:-1px;display:grid;place-items:center;background:#102c2d;border:2px solid #fffbea;border-radius:7px;z-index:4;color:#dfff77;font:800 italic calc(var(--motion-h)*.25) 'Barlow Condensed',sans-serif;backface-visibility:hidden}
+body.in-game .motion-back:before{content:'';position:absolute;inset:18% 9%;border:3px solid #dfff77;border-radius:50%;transform:rotate(-15deg)}
