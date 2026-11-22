@@ -1,6 +1,6 @@
 {
   "name": "no-mercy-room-game",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "No Mercy with custom rooms, landscape play and hand history",
   "main": "server.js",

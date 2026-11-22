@@ -1,0 +1,14 @@
+.learn-button{width:100%;margin-top:14px;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #9bbd7266;border-radius:12px;background:#193e35;color:#e6ffa7;padding:12px 15px;font-weight:800}
+.learn-button small{font-size:10px;font-weight:500;color:#c4d6cd}
+.tutorial-coach{position:absolute;z-index:14;top:44px;left:12px;right:12px;min-height:68px;display:flex;align-items:center;gap:14px;padding:9px 12px 12px;background:#102d35f5;border:1px solid #a3c57470;border-radius:12px;box-shadow:0 5px 18px #00151b55}
+.tutorial-copy{min-width:0;flex:1}.tutorial-copy>span{font-size:8px;letter-spacing:1.6px;color:#c6e57e;font-weight:800}.tutorial-copy h3{margin:3px 0;font:800 18px/1.05 'Barlow Condensed',sans-serif;color:#f2ffdc}.tutorial-copy p{margin:0;font-size:11px;line-height:1.35;color:#d9e9e1;max-width:85ch}
+.tutorial-controls{display:flex;align-items:center;gap:5px;flex-shrink:0;flex-wrap:wrap;max-width:160px}.tutorial-controls button{min-height:32px;min-width:32px;padding:7px 9px;border-radius:8px;font-size:10px;font-weight:800;background:#25494c;color:#e8f4e5;border:1px solid #87a59a55}.tutorial-controls #tutorialNext,.tutorial-controls #tutorialPlay{background:#dfff77;color:#15352f;border-color:#dfff77}.tutorial-controls button:disabled{opacity:.35;cursor:default}
+.tutorial-coach progress{position:absolute;left:12px;bottom:3px;width:calc(100% - 24px);height:3px;border:0;accent-color:#dfff77}
+body.in-game.tutorial-mode .arena{top:114px}body.in-game.tutorial-mode .table-center{top:35%}body.in-game.tutorial-mode .arena .player:not(.self){left:100%!important;top:22%!important}body.in-game.tutorial-mode .arena .player:nth-child(3){top:65%!important}
+body.in-game.tutorial-mode #historyOpen,body.in-game.tutorial-mode #roundInfo{display:none!important}
+body.in-game .tutorial-target{outline:3px solid #efff96;outline-offset:3px;animation:tutorial-glow 1.4s ease-in-out infinite}
+body.in-game.tutorial-mode .tutorial-coach.tutorial-complete{top:95px;left:50%;right:auto;transform:translateX(-50%);width:min(540px,84%);min-height:130px;flex-wrap:wrap;z-index:16}.tutorial-complete .tutorial-copy{flex-basis:100%}.tutorial-complete .tutorial-controls{max-width:none}.tutorial-complete .tutorial-copy h3{font-size:28px}
+@keyframes tutorial-glow{50%{outline-color:#a9d74f;box-shadow:0 0 17px #dcff6e44}}
+@media(max-height:360px){.tutorial-coach{top:40px;min-height:62px;padding:7px 10px 10px;gap:8px}.tutorial-copy h3{font-size:16px}.tutorial-copy p{font-size:10px}.tutorial-controls{max-width:110px;gap:4px}.tutorial-controls button{min-height:29px;padding:6px}body.in-game.tutorial-mode .arena{top:108px}}
+@media(prefers-reduced-motion:reduce){body.in-game .tutorial-target{animation:none}}
+body.in-game.tutorial-mode .arena .player:not(.self){top:36%!important}body.in-game.tutorial-mode .arena .player:nth-child(3){left:0%!important;top:45%!important}

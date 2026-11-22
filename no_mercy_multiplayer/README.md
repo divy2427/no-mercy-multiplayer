@@ -1,4 +1,4 @@
-# NO MERCY v1.5.0
+# NO MERCY v1.6.0
 
 Dark card-table game with mobile landscape play, custom rooms, local computer opponents and completed-hand records.
 
@@ -14,6 +14,27 @@ Keep the path `no_mercy_multiplayer/public/index.html`; do not create a second n
 Upload the whole folder, including **server.js**, **public/engine.js**, **public/room-tools.js**, the NEW **public/table.css** and **public/table-layout.js**, and the existing **public/fonts/** folder. Updating only the stylesheet will not enable custom online rules or history. Matching files are replaced and new files are added; no manual deletion is required.
 
 The archive contains one README.md and a separate RULES.md. Do not restore an old README.txt.
+
+## Learn to play (v1.6)
+
+Choose **New here? Learn to play** from the lobby. No name or room code is required. This opens 12 guided practice lessons on the existing animated table:
+
+1. Match a colour.
+2. Match a number across colours.
+3. Draw through a mismatch and play the specific card found.
+4. Skip the opponent.
+5. Stack a higher draw penalty.
+6. Play a Wild and choose a colour.
+7. Use Discard All on your own matching cards.
+8. Play a 7 and choose a hand to swap.
+9. Play a 0 and pass every active hand.
+10. Choose a Roulette colour and keep every revealed card.
+11. Call UNO before playing from two cards.
+12. See Mercy stop drawing exactly at 25 cards.
+
+The coach highlights the required control, explains the result and waits for **Next**. **Retry** resets the current lesson; **Exit** returns to the lobby. Completion offers **Play computer match** or **Learn again**. Practice uses the standard rules, ignores the custom-room settings and uses the same rules engine as real games. It runs locally; no online room or practice hand record is created. Progress is kept only while this practice session remains open; refreshing or exiting restarts it.
+
+Upload the new **public/tutorial.js** and **public/tutorial.css** with the updated app.js, index.html and sw.js, or replace all files using the complete archive. See TUTORIAL-QA.md for the validation record.
 
 ## Realistic card motion (v1.5)
 

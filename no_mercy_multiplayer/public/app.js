@@ -1,5 +1,5 @@
 let ws, myId = null, roomCode = null, state = null, pendingCard = null, connecting = false;
-let soloMode = false, pendingAction = null;
+let soloMode = false, tutorialMode = false, pendingAction = null;
 const $ = id => document.getElementById(id);
 const colors = ['red', 'blue', 'green', 'yellow'];
 const faces = ['😎', '😏', '🤩', '🦊', '🐼', '🤠', '🦁', '🐸'];
@@ -23,8 +23,8 @@ function resetRoom(message = '') {
   saveSession(null); connectionReady = false;
   $('create').disabled = $('join').disabled = false;
   const previous = ws; ws = null; previous?.close();
-  myId = roomCode = state = pendingCard = pendingAction = null; soloMode = false;
-  CardMotion.reset();document.body.classList.remove('in-game','hand-finished','virtual-landscape','game-menu-open'); RoomTools.reset();
+  myId = roomCode = state = pendingCard = pendingAction = null; soloMode = false; tutorialMode = false;
+  TutorialUI.reset();CardMotion.reset();document.body.classList.remove('in-game','hand-finished','virtual-landscape','game-menu-open'); RoomTools.reset();
   $('targetPicker').close();
   $('colorPicker').close(); $('game').classList.add('hidden'); $('lobby').classList.remove('hidden'); error(message);
 }
@@ -45,7 +45,7 @@ function send(message) {
 function connect() {
   if (connectPromise) return connectPromise;
   connectPromise = new Promise((resolve, reject) => {
-    const socket = soloMode ? new LocalGameSocket(Number($('botCount').value)) : new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host);
+    const socket = tutorialMode ? new TutorialGameSocket(0) : soloMode ? new LocalGameSocket(Number($('botCount').value)) : new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host);
     ws = socket; connectionReady = false;
     let opened = false;
     const timeout = setTimeout(() => { reject(new Error('The game server is taking too long to respond. Please try again.')); socket.close(); }, 20000);
@@ -101,10 +101,10 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 async function enter(type) {
-  if (connecting || !$('name').reportValidity()) return;
-  let name;try{name=NoMercy.playerName($('name').value);}catch(e){error(e.message);$('name').focus();return;}
+  if (connecting || (!tutorialMode && !$('name').reportValidity())) return;
+  let name;try{name=NoMercy.playerName(tutorialMode?($('name').value.trim()||'You'):$('name').value);}catch(e){error(e.message);$('name').focus();return;}
   const code = $('roomInput').value.trim().toUpperCase();
-  let rules; if (type === 'create') { try { rules = RoomTools.readRules(); if (soloMode && Number($('botCount').value) + 1 > NoMercy.capacity(rules)) throw Error('This deck supports only '+NoMercy.capacity(rules)+' players. Choose fewer computer opponents or add more cards.'); } catch (e) { error(e.message); return; } }
+  let rules; if (type === 'create') { try { rules = tutorialMode?NoMercy.defaultRules():RoomTools.readRules(); if (soloMode && !tutorialMode && Number($('botCount').value) + 1 > NoMercy.capacity(rules)) throw Error('This deck supports only '+NoMercy.capacity(rules)+' players. Choose fewer computer opponents or add more cards.'); } catch (e) { error(e.message); return; } }
   if (type === 'join' && !/^[A-Z0-9]{6}$/.test(code)) { error('Enter the 6-character code shared by your host.'); $('roomInput').focus(); return; }
   connecting = true; $('create').disabled = $('join').disabled = true; error();
   try {
@@ -113,7 +113,7 @@ async function enter(type) {
   } catch (e) { error(e.message); }
   finally { connecting = false; $('create').disabled = $('join').disabled = false; }
 }
-function onlineEntry(type) { if (ws instanceof LocalGameSocket) { const old=ws;ws=null;old.close(); } soloMode=false; enter(type); }
+function onlineEntry(type) { if (ws instanceof LocalGameSocket) { const old=ws;ws=null;old.close(); } soloMode=false; tutorialMode=false; enter(type); }
 $('roomForm').onsubmit = event => { event.preventDefault(); onlineEntry($('joinBox').classList.contains('hidden') ? 'create' : 'join'); };
 $('create').onclick = event => { event.preventDefault(); onlineEntry('create'); };
 $('joinToggle').onclick = () => {
@@ -122,7 +122,8 @@ $('joinToggle').onclick = () => {
   if (expanded) $('roomInput').focus();
 };
 $('join').onclick = () => onlineEntry('join');
-$('playComputer').onclick = () => { if (connecting || !$('name').reportValidity()) return; const old = ws; ws = null; old?.close(); saveSession(null); clearTimeout(reconnectTimer); reconnectTimer = null; soloMode = true; enter('create'); };
+$('playComputer').onclick = () => { if (connecting || !$('name').reportValidity()) return; const old = ws; ws = null; old?.close(); saveSession(null); clearTimeout(reconnectTimer); reconnectTimer = null; soloMode = true; tutorialMode=false; enter('create'); };
+$('learnToPlay').onclick=()=>{if(connecting)return;const old=ws;ws=null;old?.close();saveSession(null);clearTimeout(reconnectTimer);reconnectTimer=null;tutorialMode=true;soloMode=true;enter('create');};
 $('uno').onclick = () => send({type:'uno'});
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(roomCode); $('copy').textContent = 'Copied!'; setTimeout(() => $('copy').textContent = 'Copy code', 1800); } catch { error('Your room code is ' + roomCode); } };
 $('start').onclick = () => send({ type: 'start' });
@@ -150,6 +151,7 @@ function requestPlay(card) {
     state.players.filter(p=>p.id!==myId&&!p.eliminated).forEach(p=>{const button=document.createElement('button');button.className='secondary';button.textContent=p.name+' · '+p.count+' cards';button.onclick=()=>{send({...pendingAction,targetId:p.id});$('targetPicker').close();};$('targetOptions').append(button);});
     $('targetPicker').showModal();
   } else if (card.color === 'wild' && card.value !== 'roulette') {
+    $('colorHelp').textContent=state.tutorial?.text||'Choose the colour that the next player must match.';
     $('colorPicker').querySelector('h2').textContent = 'Pick your next color.';
     $('cancelColor').classList.remove('hidden'); $('colorPicker').showModal();
   } else { send(pendingAction); pendingAction = null; }
@@ -167,12 +169,13 @@ function decorateCard(element, card) {
 }
 function render() {
  if (!state) return;
+ TutorialUI.render(state);
  const motion=CardMotion.capture(state,soloMode);
  RoomTools.setState(state); document.body.classList.toggle('hand-finished',state.status==='finished');
  const layout=TableLayout.viewport(window.innerWidth,window.innerHeight),compact=layout.compact;
  document.body.classList.toggle('virtual-landscape',layout.virtual);
  document.body.style.setProperty('--stage-w',layout.width+'px');document.body.style.setProperty('--stage-h',layout.height+'px');
- document.body.style.setProperty('--hand-h',Math.max(112,Math.min(210,layout.height*.37))+'px');document.body.style.setProperty('--pile-h',Math.max(80,Math.min(160,layout.height*.29))+'px');
+ document.body.style.setProperty('--hand-h',Math.max(112,Math.min(210,layout.height*.37))+'px');document.body.style.setProperty('--pile-h',(state.tutorial?76:Math.max(80,Math.min(160,layout.height*.29)))+'px');
  const me=state.players.find(p=>p.id===myId),playing=state.status==='playing',ownTurn=connectionReady&&playing&&state.currentPlayerId===myId&&!me?.eliminated;
  if (!ownTurn) { $('colorPicker').close(); $('targetPicker').close(); }
  const myIndex=state.players.findIndex(p=>p.id===myId),ordered=[...state.players.slice(myIndex),...state.players.slice(0,myIndex)];
@@ -186,7 +189,7 @@ function render() {
   seat.append(avatar,name,count);if(p.id!==myId&&state.status!=='lobby'&&!p.eliminated){const backs=document.createElement('div');backs.className='opponent-hand';backs.setAttribute('aria-hidden','true');for(let n=0;n<Math.min(p.count,5);n++){const back=document.createElement('span');back.textContent='NM';back.style.setProperty('--mini-angle',((n-(Math.min(p.count,5)-1)/2)*7)+'deg');backs.append(back);}seat.append(backs);}$('players').append(seat);
  });
  $('selfBadge').dataset.playerId=myId;
- $('selfName').textContent=me?.name||'You';$('selfCount').textContent=me?.eliminated?'Out · Mercy':(me?.count||0)+' cards'+(me?.unoDeclared&&me?.count===1?' · UNO!':'');$('selfBadge').classList.toggle('my-turn',ownTurn);
+ $('selfName').textContent=me?.name||'You';$('selfCount').textContent=me?.eliminated?'Out · Mercy':(me?.count||0)+(me?.count===1?' card':' cards')+(me?.unoDeclared&&me?.count===1?' · UNO!':'');$('selfBadge').classList.toggle('my-turn',ownTurn);
  const canStart=state.hostId===myId&&(state.status==='lobby'||state.status==='finished');
  $('start').classList.toggle('hidden',!canStart||state.status==='finished');
  $('start').disabled=!connectionReady||state.players.length<2;
@@ -212,7 +215,7 @@ function render() {
  if(state.status==='finished'&&state.hostId===myId){const b=document.createElement('button');b.className='primary';b.textContent=state.matchWinner?'New match →':'Next hand →';b.disabled=!connectionReady||state.players.length<2;b.onclick=()=>send({type:'start'});$('roundInfo').append(b);}
  $('catchButtons').replaceChildren();
  if(connectionReady&&playing&&!me?.eliminated)state.players.filter(p=>p.id!==myId&&state.unoVulnerable?.includes(p.id)).forEach(p=>{const b=document.createElement('button');b.className='catch-button';b.textContent='Catch '+p.name+' · no UNO!';b.onclick=()=>send({type:'catchUno',targetId:p.id});$('catchButtons').append(b);});
- const fit=TableLayout.hand(state.hand.length,layout.width,layout.height);
+ const fit=TableLayout.hand(state.hand.length,layout.width,state.tutorial?Math.min(layout.height,310):layout.height);
  $('hand').style.setProperty('--fit-columns',fit.columns);$('hand').style.setProperty('--fit-rows',fit.rows);
  $('hand').style.setProperty('--fit-card-h',fit.cardHeight+'px');$('hand').style.setProperty('--fit-card-w',fit.cardWidth+'px');
  document.body.style.setProperty('--hand-area-h',fit.areaHeight+'px');
@@ -220,11 +223,14 @@ function render() {
  const colorOrder=['red','yellow','green','blue','wild'];
  const arrangedHand=[...state.hand].sort((a,b)=>colorOrder.indexOf(a.color)-colorOrder.indexOf(b.color)||String(a.value).localeCompare(String(b.value),undefined,{numeric:true}));
  arrangedHand.forEach((card,index)=>{const b=document.createElement('button');b.dataset.cardId=card.id;decorateCard(b,card);const playable=ownTurn&&state.playableCardIds.includes(card.id);b.disabled=!playable;b.classList.toggle('playable',playable);if(playable){const badge=document.createElement('span');badge.className='play-badge';badge.textContent='✓';badge.setAttribute('aria-hidden','true');b.append(badge);}b.classList.toggle('special-card',label(card).length>2);b.setAttribute('aria-label','Play '+card.color+' '+card.value);b.title=card.color+' '+card.value;b.setAttribute('aria-describedby','handHelp');const pos=TableLayout.cardPosition(fit,state.hand.length,index);b.style.left=pos.left+'px';b.style.bottom=pos.bottom+'px';b.style.setProperty('--tilt',pos.angle+'deg');b.style.zIndex=String(index+1);b.onclick=()=>requestPlay(card);$('hand').append(b);});
+ TutorialUI.highlight(state);
  CardMotion.play(motion,state,myId,decorateCard);
- if(ownTurn&&state.choice?.type==='roulette'&&!$('colorPicker').open){pendingAction=null;$('colorPicker').querySelector('h2').textContent='Roulette: choose a color.';$('cancelColor').classList.add('hidden');$('colorPicker').showModal();}
+ if(ownTurn&&state.choice?.type==='roulette'&&!$('colorPicker').open){pendingAction=null;$('colorHelp').textContent=state.tutorial?.text||'Draw until your chosen colour appears. Keep every revealed card, including wilds; then miss your turn.';$('colorPicker').querySelector('h2').textContent='Roulette: choose a color.';$('cancelColor').classList.add('hidden');$('colorPicker').showModal();}
 }
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
 if (session) { disableActions(); error('Reconnecting to your room…'); connect().catch(() => scheduleReconnect()); }
 
 let resizeFrame; window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{if(state)render();});});
+
+TutorialUI.bind({send,exit:()=>resetRoom(),retry:()=>send({type:state?.tutorial?.done?'tutorialRestart':'tutorialRetry'}),play:()=>{resetRoom();if(!$('name').value.trim())$('name').value='You';$('playComputer').click();}});
