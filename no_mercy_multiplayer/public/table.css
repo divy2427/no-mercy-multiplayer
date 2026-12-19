@@ -132,3 +132,6 @@ body.in-game .hand .card:focus-visible{outline:2px solid #fff;outline-offset:1px
 body.in-game.hand-finished .round-info{bottom:calc(var(--hand-area-h) + 6px);max-height:55px}
 
 body.in-game.hand-finished .round-info{max-height:100px;padding:6px;overflow:auto}
+
+/* Keep the lobby's Deal button above the hand strip on rotated phone layouts. */
+body.in-game .waiting{z-index:9;pointer-events:auto}
