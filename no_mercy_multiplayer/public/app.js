@@ -170,12 +170,14 @@ function decorateCard(element, card) {
 function render() {
  if (!state) return;
  TutorialUI.render(state);
- const motion=CardMotion.capture(state,soloMode);
- RoomTools.setState(state); document.body.classList.toggle('hand-finished',state.status==='finished');
  const layout=TableLayout.viewport(window.innerWidth,window.innerHeight),compact=layout.compact;
  document.body.classList.toggle('virtual-landscape',layout.virtual);
  document.body.style.setProperty('--stage-w',layout.width+'px');document.body.style.setProperty('--stage-h',layout.height+'px');
  document.body.style.setProperty('--hand-h',Math.max(112,Math.min(210,layout.height*.37))+'px');document.body.style.setProperty('--pile-h',(state.tutorial?76:Math.max(80,Math.min(160,layout.height*.29)))+'px');
+ // Capture the draw pile only after the mobile landscape stage has its final
+ // orientation and dimensions; otherwise deal flights start from portrait coordinates.
+ const motion=CardMotion.capture(state,soloMode);
+ RoomTools.setState(state); document.body.classList.toggle('hand-finished',state.status==='finished');
  const me=state.players.find(p=>p.id===myId),playing=state.status==='playing',ownTurn=connectionReady&&playing&&state.currentPlayerId===myId&&!me?.eliminated;
  if (!ownTurn) { $('colorPicker').close(); $('targetPicker').close(); }
  const myIndex=state.players.findIndex(p=>p.id===myId),ordered=[...state.players.slice(myIndex),...state.players.slice(0,myIndex)];
